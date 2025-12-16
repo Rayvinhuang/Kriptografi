@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\Pendaftaran;
 use App\Models\Pengumuman;
+use App\Models\ActivityLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class AdminController extends Controller
 {
@@ -46,6 +48,12 @@ class AdminController extends Controller
         $user->status_akun = 'active';
         $user->save();
         return back()->with('success', 'Akun berhasil diaktifkan.');
+
+        ActivityLog::record(
+            Auth::user()->name, 
+            'VERIFIKASI BARU', 
+            'Admin telah menverifikasi akun mahasiswa.'
+        );
     }
 
     // 3. HALAMAN PENDAFTARAN (Tabel Ringkasan)
@@ -87,6 +95,12 @@ class AdminController extends Controller
 
         $pendaftaran->save();
 
+        ActivityLog::record(
+            Auth::user()->name, 
+            'VERIFIKASI BARU', 
+            'Admin telah menverifikasi pendaftaran mahasiswa.'
+        );
+
         return redirect()->route('admin.pendaftaran')->with('success', 'Status pendaftaran berhasil diperbarui.');
     }
     
@@ -117,5 +131,46 @@ class AdminController extends Controller
             $pendaftaran->save();
             return back()->with('error', 'Pembayaran Ditolak. Mahasiswa diminta upload ulang.');
         }
+
+        ActivityLog::record(
+            Auth::user()->name, 
+            'VERIFIKASI BARU', 
+            'Admin telah menverifikasi pembayaran mahasiswa.'
+        );
+    }
+
+    public function showSystemLogs()
+    {
+        $logs = ActivityLog::orderBy('id', 'asc')->get();
+        
+        $isChainValid = true;
+        $tamperedId = null;
+
+        // LOGIKA VERIFIKASI BLOCKCHAIN (LOOPING)
+        foreach ($logs as $index => $log) {
+            
+            // Cek 1: Validasi Hash Baris Ini
+            // Kita hitung ulang hash berdasarkan data yang ada
+            $recalcData = $log->previous_hash . $log->user_name . $log->action . $log->description . $log->created_at;
+            $recalcHash = hash('sha256', $recalcData);
+
+            if ($recalcHash !== $log->current_hash) {
+                $isChainValid = false;
+                $tamperedId = $log->id;
+                break; // Stop jika ketemu yang palsu
+            }
+
+            // Cek 2: Validasi Rantai (Previous Hash baris ini == Current Hash baris sebelumnya)
+            if ($index > 0) {
+                $previousLog = $logs[$index - 1];
+                if ($log->previous_hash !== $previousLog->current_hash) {
+                    $isChainValid = false;
+                    $tamperedId = $log->id;
+                    break;
+                }
+            }
+        }
+
+        return view('admin.logs.index', compact('logs', 'isChainValid', 'tamperedId'));
     }
 }

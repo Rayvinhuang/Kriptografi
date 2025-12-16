@@ -60,4 +60,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::get('/pengumuman', [PengumumanController::class, 'index'])->name('pengumuman');
     Route::post('/pengumuman', [PengumumanController::class, 'store'])->name('pengumuman.store');
     Route::delete('/pengumuman/{id}', [PengumumanController::class, 'destroy'])->name('pengumuman.destroy');
+    
+    // Activity Log
+    Route::get('/admin/logs', [AdminController::class, 'showSystemLogs'])->name('logs');
 });

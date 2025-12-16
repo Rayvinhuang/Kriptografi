@@ -43,7 +43,9 @@
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('admin.pembayaran') ? 'active' : '' }}" href="{{ route('admin.pembayaran') }}">Pembayaran</a>
                     </li>
-                    
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.logs') ? 'active' : '' }}" href="{{ route('admin.logs') }}">Audit Log</a>
+                    </li>
                     <li class="nav-item ms-lg-4">
                         <form action="{{ route('logout') }}" method="POST">
                             @csrf 

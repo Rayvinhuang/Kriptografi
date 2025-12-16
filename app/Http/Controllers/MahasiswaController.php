@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Pendaftaran;
 use App\Models\Pengumuman;
+use App\Models\ActivityLog;
 
 class MahasiswaController extends Controller
 {
@@ -54,6 +55,12 @@ class MahasiswaController extends Controller
 
         Pendaftaran::create($data);
 
+        ActivityLog::record(
+            Auth::user()->name, 
+            'PENDAFTARAN BARU', 
+            'Mahasiswa telah mendaftar.'
+        );
+
         return back()->with('success', 'Pendaftaran berhasil!');
     }
     // Tambahkan method ini di MahasiswaController
@@ -70,10 +77,6 @@ class MahasiswaController extends Controller
         $pendaftaran = Auth::user()->pendaftaran;
         $data = $request->only(['alamat', 'asal_sekolah', 'nilai_rata_rata']);
         $data['status_pendaftaran'] = 'new'; // Reset status
-
-        if ($request->hasFile('foto_ijazah')) {
-            $data['foto_ijazah'] = $request->file('foto_ijazah')->store('ijazah', 'public');
-        }
 
         $pendaftaran->update($data); // Update data
 
